@@ -159,6 +159,170 @@ const FriendsPanel = ({ onNavigate, renderTrigger, tooltipLabel } = {}) => {
     navigate(`/friends/${username}`);
   };
 
+  let friendsList;
+  if (isLoadingData) {
+    friendsList = (
+      <div className="flex items-center justify-center gap-2 px-1 py-4 text-sm text-muted-foreground">
+        <Spinner className="size-4" />
+        {t("friends_loading", "Loading...")}
+      </div>
+    );
+  } else if (
+    friends.length === 0 &&
+    pendingRequests.length === 0 &&
+    sentRequests.length === 0 &&
+    searchResults.length === 0
+  ) {
+    friendsList = (
+      <div className="px-1 py-2 text-center text-sm text-muted-foreground">
+        {t("friends_search_above")}
+      </div>
+    );
+  } else {
+    friendsList = (
+      <Table>
+        <TableBody>
+          {friends.map((friend) => (
+            <TableRow
+              key={friend.id}
+              className="cursor-pointer border-none"
+              onClick={() => handleFriendClick(friend.username)}
+            >
+              <TableCell className="p-1">
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <span className="min-w-0 truncate text-sm">
+                        {friend.first_name}{" "}
+                        <span className="text-muted-foreground">
+                          @{friend.username}
+                        </span>
+                      </span>
+                    }
+                  />
+                  <TooltipContent>
+                    {t("view_friend_recipes", { name: friend.first_name })}
+                  </TooltipContent>
+                </Tooltip>
+              </TableCell>
+              <TableCell className="w-px p-1 text-right">
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="ghost-destructive"
+                        size="icon-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleRemoveFriend(friend.id);
+                        }}
+                        disabled={loadingAction === friend.id}
+                        aria-label={t("friends_remove")}
+                      >
+                        <UserMinus className="size-4" />
+                      </Button>
+                    }
+                  />
+                  <TooltipContent>{t("friends_remove")}</TooltipContent>
+                </Tooltip>
+              </TableCell>
+            </TableRow>
+          ))}
+
+          {friends.length > 0 &&
+            (pendingRequests.length > 0 || sentRequests.length > 0) && (
+              <TableRow className="border-none hover:bg-transparent">
+                <TableCell colSpan={2} className="p-0">
+                  <Separator className="my-1" />
+                </TableCell>
+              </TableRow>
+            )}
+
+          {pendingRequests.map((req) => (
+            <TableRow key={req.id} className="border-none">
+              <TableCell className="p-1">
+                <div className="flex flex-col items-start">
+                  <span className="truncate text-sm">@{req.username}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("friends_pending")}
+                  </span>
+                </div>
+              </TableCell>
+              <TableCell className="w-px p-1 text-right">
+                <div className="flex shrink-0 items-center gap-1">
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-success hover:text-success"
+                          onClick={() => handleAccept(req.id)}
+                          disabled={loadingAction === req.id}
+                          aria-label={t("friends_accept")}
+                        >
+                          <Check className="size-4" />
+                        </Button>
+                      }
+                    />
+                    <TooltipContent>{t("friends_accept")}</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="ghost-destructive"
+                          size="icon-sm"
+                          onClick={() => handleDecline(req.id)}
+                          disabled={loadingAction === req.id}
+                          aria-label={t("friends_decline")}
+                        >
+                          <X className="size-4" />
+                        </Button>
+                      }
+                    />
+                    <TooltipContent>{t("friends_decline")}</TooltipContent>
+                  </Tooltip>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+
+          {sentRequests.map((req) => (
+            <TableRow key={req.id} className="border-none">
+              <TableCell className="p-1">
+                <div className="flex flex-col items-start">
+                  <span className="truncate text-sm">@{req.username}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("friends_pending")}
+                  </span>
+                </div>
+              </TableCell>
+              <TableCell className="w-px p-1 text-right">
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="ghost-destructive"
+                        size="icon-sm"
+                        onClick={() => handleCancelRequest(req.id)}
+                        disabled={loadingAction === req.id}
+                        aria-label={t("friends_cancel")}
+                      >
+                        <X className="size-4" />
+                      </Button>
+                    }
+                  />
+                  <TooltipContent>{t("friends_cancel")}</TooltipContent>
+                </Tooltip>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    );
+  }
+
   const content = (
     <>
       {/* Search section */}
@@ -262,160 +426,7 @@ const FriendsPanel = ({ onNavigate, renderTrigger, tooltipLabel } = {}) => {
       <Separator />
 
       {/* Unified friends + requests list */}
-      {isLoadingData ? (
-        <div className="flex items-center justify-center gap-2 px-1 py-4 text-sm text-muted-foreground">
-          <Spinner className="size-4" />
-          {t("friends_loading", "Loading...")}
-        </div>
-      ) : friends.length === 0 &&
-        pendingRequests.length === 0 &&
-        sentRequests.length === 0 &&
-        searchResults.length === 0 ? (
-        <div className="px-1 py-2 text-center text-sm text-muted-foreground">
-          {t("friends_search_above")}
-        </div>
-      ) : (
-        <Table>
-          <TableBody>
-            {friends.map((friend) => (
-              <TableRow
-                key={friend.id}
-                className="cursor-pointer border-none"
-                onClick={() => handleFriendClick(friend.username)}
-              >
-                <TableCell className="p-1">
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <span className="min-w-0 truncate text-sm">
-                          {friend.first_name}{" "}
-                          <span className="text-muted-foreground">
-                            @{friend.username}
-                          </span>
-                        </span>
-                      }
-                    />
-                    <TooltipContent>
-                      {t("view_friend_recipes", { name: friend.first_name })}
-                    </TooltipContent>
-                  </Tooltip>
-                </TableCell>
-                <TableCell className="w-px p-1 text-right">
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          variant="ghost-destructive"
-                          size="icon-sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void handleRemoveFriend(friend.id);
-                          }}
-                          disabled={loadingAction === friend.id}
-                          aria-label={t("friends_remove")}
-                        >
-                          <UserMinus className="size-4" />
-                        </Button>
-                      }
-                    />
-                    <TooltipContent>{t("friends_remove")}</TooltipContent>
-                  </Tooltip>
-                </TableCell>
-              </TableRow>
-            ))}
-
-            {friends.length > 0 &&
-              (pendingRequests.length > 0 || sentRequests.length > 0) && (
-                <TableRow className="border-none hover:bg-transparent">
-                  <TableCell colSpan={2} className="p-0">
-                    <Separator className="my-1" />
-                  </TableCell>
-                </TableRow>
-              )}
-
-            {pendingRequests.map((req) => (
-              <TableRow key={req.id} className="border-none">
-                <TableCell className="p-1">
-                  <div className="flex flex-col items-start">
-                    <span className="truncate text-sm">@{req.username}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {t("friends_pending")}
-                    </span>
-                  </div>
-                </TableCell>
-                <TableCell className="w-px p-1 text-right">
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-success hover:text-success"
-                            onClick={() => handleAccept(req.id)}
-                            disabled={loadingAction === req.id}
-                            aria-label={t("friends_accept")}
-                          >
-                            <Check className="size-4" />
-                          </Button>
-                        }
-                      />
-                      <TooltipContent>{t("friends_accept")}</TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            variant="ghost-destructive"
-                            size="icon-sm"
-                            onClick={() => handleDecline(req.id)}
-                            disabled={loadingAction === req.id}
-                            aria-label={t("friends_decline")}
-                          >
-                            <X className="size-4" />
-                          </Button>
-                        }
-                      />
-                      <TooltipContent>{t("friends_decline")}</TooltipContent>
-                    </Tooltip>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-
-            {sentRequests.map((req) => (
-              <TableRow key={req.id} className="border-none">
-                <TableCell className="p-1">
-                  <div className="flex flex-col items-start">
-                    <span className="truncate text-sm">@{req.username}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {t("friends_pending")}
-                    </span>
-                  </div>
-                </TableCell>
-                <TableCell className="w-px p-1 text-right">
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          variant="ghost-destructive"
-                          size="icon-sm"
-                          onClick={() => handleCancelRequest(req.id)}
-                          disabled={loadingAction === req.id}
-                          aria-label={t("friends_cancel")}
-                        >
-                          <X className="size-4" />
-                        </Button>
-                      }
-                    />
-                    <TooltipContent>{t("friends_cancel")}</TooltipContent>
-                  </Tooltip>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      {friendsList}
     </>
   );
 
@@ -435,7 +446,12 @@ const FriendsPanel = ({ onNavigate, renderTrigger, tooltipLabel } = {}) => {
     const dialog = (
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
         <DialogTrigger render={effectiveTrigger} />
-        <DialogContent className="flex max-h-[80vh] flex-col gap-2.5 overflow-y-auto">
+        <DialogContent
+          className="flex max-h-[80vh] flex-col gap-2.5 overflow-y-auto"
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") e.stopPropagation();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{t("friends")}</DialogTitle>
           </DialogHeader>
